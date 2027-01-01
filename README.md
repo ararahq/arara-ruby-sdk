@@ -61,6 +61,12 @@ client.campaigns.create(
 )
 ```
 
+```ruby
+# SMS and e-mail
+client.messages.send_message(receiver: "+5511999998888", channel: "sms", body: "Your code is 1234")
+client.messages.send_message(receiver: "someone@example.com", channel: "email", subject: "Hello", body: "Hi")
+```
+
 Responses are parsed from JSON into plain Ruby `Hash` objects with string keys, exactly as the API returns them.
 
 ## Configuration
@@ -74,7 +80,7 @@ Arara::Client.new(
 )
 ```
 
-`GET`, `PUT` and `DELETE`, and any request carrying an `Idempotency-Key`, are retried on `429`, `5xx` and network errors with exponential backoff, honoring `Retry-After`. A `POST`/`PATCH` without `Idempotency-Key` is never retried. `messages.send_message`, `messages.send_batch` and `campaigns.create` always send one (a UUID v4 when you do not pass yours), reused across retries, so a retry never duplicates a send.
+`GET`, `PUT` and `DELETE`, and any request carrying an `Idempotency-Key`, are retried on `429`, `5xx` and network errors with exponential backoff, honoring `Retry-After`. A `POST`/`PATCH` without `Idempotency-Key` is never retried. A `Retry-After` above 30 seconds, `MARKETING_FREQUENCY_EXCEEDED` and `MESSAGING_LIMIT_REACHED` are raised at once. `messages.send_message`, `messages.send_batch` and `campaigns.create` always send one (a UUID v4 when you do not pass yours), reused across retries, so a retry never duplicates a send.
 
 ## Resources
 
@@ -82,9 +88,23 @@ Arara::Client.new(
 
 ## API key permissions
 
-`READ` keys can `GET` messages, campaigns, templates and numbers. Sending needs `MESSAGES_SEND` (messages) or `CAMPAIGNS_SEND` (campaigns); creating templates needs `TEMPLATES_WRITE`; `contacts` writes need `CONTACTS_WRITE`.
+A `READ` key can read messages, campaigns, templates, numbers, contacts, conversations and wallet transactions. Writes need the matching permission (`MESSAGES_SEND`, `CAMPAIGNS_SEND`, `TEMPLATES_WRITE`, `CONTACTS_WRITE`). `auth.me`, conversation writes, number writes, auto-recharge, smart links and `opt_outs` require an `ADMIN` key. Permissions are enforced by the API.
 
-These require an `ADMIN` key: `auth.me`, `contacts` (reads), `conversations`, `wallet` and `opt_outs`. Permissions are enforced by the API.
+## Webhooks
+
+Verify each delivery before parsing it, with the secret shown in the dashboard:
+
+```ruby
+valid = Arara::Webhooks.verify(
+  secret: ENV.fetch("ARARA_WEBHOOK_SECRET"),
+  timestamp: request.get_header("HTTP_X_ARARA_TIMESTAMP"),
+  signature: request.get_header("HTTP_X_ARARA_SIGNATURE"),
+  body: request.body.read
+)
+head :unauthorized unless valid
+```
+
+Deliveries can repeat and arrive out of order; deduplicate on `X-Arara-Delivery-Id`.
 
 ## Errors
 
@@ -99,7 +119,7 @@ Every failed request raises an `Arara::Error` (or a subclass) with `status_code`
 | 403 with another `code` | `Arara::PermissionError` |
 | 404 | `Arara::NotFoundError` |
 | 409 | `Arara::ConflictError` |
-| 422 | `Arara::UnprocessableEntityError` (e.g. `INVALID_RECIPIENT`, `TEMPLATE_PAUSED`) |
+| 422 | `Arara::UnprocessableEntityError` (e.g. `INVALID_RECIPIENT`, `TEMPLATE_PAUSED`, unknown phone on `contacts.get`) |
 | 429 | `Arara::RateLimitError` |
 | 5xx | `Arara::ServerError` |
 | network | `Arara::NetworkError` |
