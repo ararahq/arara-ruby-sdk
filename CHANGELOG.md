@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.1.0 - 2026-12-31
+
+### Permissions
+
+- Only a signed-in person can change auto-recharge: the API refuses this write to API keys (`403 DASHBOARD_ONLY`). Change it in the dashboard. The method stays in the SDK and reading is unchanged.
+
+### Added
+- Envio de SMS e e-mail: `channel`, `subject`, `html` e `reply_to_email` em `messages.send_message`.
+- `sender` em `messages.send_batch`.
+- `media_url` em `conversations.reply`.
+- `Arara::Webhooks.verify` para conferir a assinatura dos webhooks.
+
+### Fixed
+- Erros no formato `{"error":"texto"}` voltam a trazer a mensagem.
+- Limites que não se resolvem dentro da espera máxima não são mais repetidos.
+- Falhas de DNS e TLS levantam `Arara::NetworkError`.
+- Identificadores são codificados no caminho da requisição.
+
 ## 1.0.1 - 2026-11-15
 
 Descrição do pacote e README alinhados à descrição atual da AraraHQ. Sem mudança de código.

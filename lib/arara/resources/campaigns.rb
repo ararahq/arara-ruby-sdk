@@ -26,12 +26,12 @@ module Arara
 
       # Get a campaign by id. GET /v1/campaigns/{id}
       def get(id)
-        @http.get("/v1/campaigns/#{id}")
+        @http.get("/v1/campaigns/#{segment(id)}")
       end
 
       # Cancel a campaign. POST /v1/campaigns/{id}/cancel
       def cancel(id)
-        @http.post("/v1/campaigns/#{id}/cancel")
+        @http.post("/v1/campaigns/#{segment(id)}/cancel")
       end
     end
   end

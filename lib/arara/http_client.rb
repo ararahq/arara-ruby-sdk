@@ -2,6 +2,8 @@ require "net/http"
 require "uri"
 require "json"
 require "time"
+require "openssl"
+require "socket"
 require_relative "errors"
 
 module Arara
@@ -11,6 +13,11 @@ module Arara
     MAX_RETRY_DELAY = 30.0
     RATE_LIMIT_STATUS = 429
     SERVER_ERROR_THRESHOLD = 500
+    # Limits that only clear hours later: repeating the request cannot succeed.
+    FINAL_LIMIT_CODES = %w[MARKETING_FREQUENCY_EXCEEDED MESSAGING_LIMIT_REACHED].freeze
+    TRANSPORT_ERRORS = [
+      Timeout::Error, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError, Net::ProtocolError
+    ].freeze
     IDEMPOTENT_METHODS = %i[get put delete].freeze
 
     def initialize(api_key:, base_url:, timeout: 10, max_retries: DEFAULT_MAX_RETRIES)
@@ -50,13 +57,13 @@ module Arara
         status = response.code.to_i
         return handle_success(response) if status < 400
 
-        if retry_allowed?(method, idempotency_key) && retryable?(status) && attempt < @max_retries
+        if retry_allowed?(method, idempotency_key) && retryable?(status, response) && attempt < @max_retries
           sleep(retry_delay(attempt, response))
           attempt += 1
           next
         end
         raise error_from_response(status, response)
-      rescue Timeout::Error, IOError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout => e
+      rescue *TRANSPORT_ERRORS => e
         raise NetworkError.new(e.message) if attempt >= @max_retries || !retry_allowed?(method, idempotency_key)
 
         sleep(retry_delay(attempt, nil))
@@ -123,8 +130,12 @@ module Arara
       IDEMPOTENT_METHODS.include?(method) || !idempotency_key.nil?
     end
 
-    def retryable?(status)
-      status == RATE_LIMIT_STATUS || status >= SERVER_ERROR_THRESHOLD
+    def retryable?(status, response)
+      return false unless status == RATE_LIMIT_STATUS || status >= SERVER_ERROR_THRESHOLD
+      return false if FINAL_LIMIT_CODES.include?(parse_error_envelope(response.body)[:code])
+
+      after = parse_retry_after(response["Retry-After"])
+      after.nil? || after <= MAX_RETRY_DELAY
     end
 
     def retry_delay(attempt, response)
@@ -166,7 +177,7 @@ module Arara
       return {} unless parsed.is_a?(Hash)
 
       inner = parsed["error"]
-      return spring_error(parsed) if inner.is_a?(String)
+      return string_error(inner, parsed) if inner.is_a?(String)
       return {} unless inner.is_a?(Hash)
 
       {
@@ -178,9 +189,15 @@ module Arara
       {}
     end
 
-    def spring_error(parsed)
+    # {"error":"text"}, {"error":"code","message":"text"} and the auth filter body, which carries no code.
+    def string_error(text, parsed)
       message = parsed["message"]
-      { message: message.is_a?(String) && !message.strip.empty? ? message : nil }
+      message = nil unless message.is_a?(String) && !message.strip.empty?
+      return { message: message } if parsed.key?("status") || parsed.key?("path")
+      return { code: text, message: message } if message
+      return { message: text } if text.include?(" ")
+
+      { code: text, message: text }
     end
   end
 end

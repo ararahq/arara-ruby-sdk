@@ -1,4 +1,5 @@
 require "securerandom"
+require "uri"
 
 module Arara
   module Resources
@@ -8,6 +9,11 @@ module Arara
       end
 
       private
+
+      # Percent-encodes one path segment, so an identifier can never change the route.
+      def segment(value)
+        URI.encode_www_form_component(value.to_s).gsub("+", "%20")
+      end
 
       def idempotency_key_or_generate(key)
         normalized = key.to_s.strip

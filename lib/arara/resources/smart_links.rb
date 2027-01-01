@@ -25,7 +25,7 @@ module Arara
           "defaultText" => default_text,
           "qrCodeColor" => qr_code_color
         }.reject { |_, value| value.nil? }
-        @http.put("#{BASE_PATH}/#{id}", body: payload)
+        @http.put("#{BASE_PATH}/#{segment(id)}", body: payload)
       end
 
       # List WhatsApp smart links. GET /v1/smart-links/whatsapp. Returns an Arara::Page.
@@ -35,7 +35,7 @@ module Arara
 
       # Get smart link click stats. GET /v1/smart-links/whatsapp/{id}/stats
       def stats(id)
-        @http.get("#{BASE_PATH}/#{id}/stats")
+        @http.get("#{BASE_PATH}/#{segment(id)}/stats")
       end
     end
   end

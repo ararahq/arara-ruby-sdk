@@ -18,12 +18,12 @@ module Arara
           "name" => name,
           "description" => description
         }.reject { |_, value| value.nil? }
-        @http.patch("#{BASE_PATH}/#{id}", body: payload)
+        @http.patch("#{BASE_PATH}/#{segment(id)}", body: payload)
       end
 
       # Deactivate a number. DELETE /v1/organizations/me/numbers/{id}
       def delete(id)
-        @http.delete("#{BASE_PATH}/#{id}")
+        @http.delete("#{BASE_PATH}/#{segment(id)}")
       end
 
       # Request a new dedicated number. POST /v1/organizations/me/numbers/request
@@ -45,12 +45,12 @@ module Arara
 
       # Sync a number's health from the provider. POST /v1/organizations/me/numbers/{id}/sync
       def sync(id)
-        @http.post("#{BASE_PATH}/#{id}/sync")
+        @http.post("#{BASE_PATH}/#{segment(id)}/sync")
       end
 
       # Get warming recommendations for a number. GET /v1/organizations/me/numbers/{id}/warming
       def warming(id)
-        @http.get("#{BASE_PATH}/#{id}/warming")
+        @http.get("#{BASE_PATH}/#{segment(id)}/warming")
       end
     end
   end
