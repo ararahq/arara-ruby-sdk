@@ -23,3 +23,15 @@ class RetryLimitsTest < Minitest::Test
     assert_single_attempt(limited("MESSAGING_LIMIT_REACHED"))
   end
 end
+
+class TransportErrorsTest < Minitest::Test
+  include ClientTestHelpers
+
+  def test_should_wrap_dns_and_tls_failures
+    [SocketError.new("getaddrinfo"), OpenSSL::SSL::SSLError.new("handshake")].each do |failure|
+      with_client([failure], max_retries: 0) do |client, _|
+        assert_raises(Arara::NetworkError) { client.messages.get("m1") }
+      end
+    end
+  end
+end

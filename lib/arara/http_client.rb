@@ -2,6 +2,8 @@ require "net/http"
 require "uri"
 require "json"
 require "time"
+require "openssl"
+require "socket"
 require_relative "errors"
 
 module Arara
@@ -13,6 +15,9 @@ module Arara
     SERVER_ERROR_THRESHOLD = 500
     # Limits that only clear hours later: repeating the request cannot succeed.
     FINAL_LIMIT_CODES = %w[MARKETING_FREQUENCY_EXCEEDED MESSAGING_LIMIT_REACHED].freeze
+    TRANSPORT_ERRORS = [
+      Timeout::Error, IOError, SystemCallError, SocketError, OpenSSL::SSL::SSLError, Net::ProtocolError
+    ].freeze
     IDEMPOTENT_METHODS = %i[get put delete].freeze
 
     def initialize(api_key:, base_url:, timeout: 10, max_retries: DEFAULT_MAX_RETRIES)
@@ -58,7 +63,7 @@ module Arara
           next
         end
         raise error_from_response(status, response)
-      rescue Timeout::Error, IOError, SystemCallError, Net::OpenTimeout, Net::ReadTimeout => e
+      rescue *TRANSPORT_ERRORS => e
         raise NetworkError.new(e.message) if attempt >= @max_retries || !retry_allowed?(method, idempotency_key)
 
         sleep(retry_delay(attempt, nil))
