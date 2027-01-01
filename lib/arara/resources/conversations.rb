@@ -21,8 +21,10 @@ module Arara
       end
 
       # Reply within an open conversation window. POST /v1/conversations/reply
-      def reply(conversation_id:, body:)
-        @http.post("/v1/conversations/reply", body: { "conversationId" => conversation_id, "body" => body })
+      # body or media_url is required.
+      def reply(conversation_id:, body: nil, media_url: nil)
+        payload = { "conversationId" => conversation_id, "body" => body, "mediaUrl" => media_url }.compact
+        @http.post("/v1/conversations/reply", body: payload)
       end
 
       # Update a conversation status. PATCH /v1/conversations/{conversationId}/status
