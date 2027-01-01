@@ -11,6 +11,8 @@ module Arara
     MAX_RETRY_DELAY = 30.0
     RATE_LIMIT_STATUS = 429
     SERVER_ERROR_THRESHOLD = 500
+    # Limits that only clear hours later: repeating the request cannot succeed.
+    FINAL_LIMIT_CODES = %w[MARKETING_FREQUENCY_EXCEEDED MESSAGING_LIMIT_REACHED].freeze
     IDEMPOTENT_METHODS = %i[get put delete].freeze
 
     def initialize(api_key:, base_url:, timeout: 10, max_retries: DEFAULT_MAX_RETRIES)
@@ -50,7 +52,7 @@ module Arara
         status = response.code.to_i
         return handle_success(response) if status < 400
 
-        if retry_allowed?(method, idempotency_key) && retryable?(status) && attempt < @max_retries
+        if retry_allowed?(method, idempotency_key) && retryable?(status, response) && attempt < @max_retries
           sleep(retry_delay(attempt, response))
           attempt += 1
           next
@@ -123,8 +125,12 @@ module Arara
       IDEMPOTENT_METHODS.include?(method) || !idempotency_key.nil?
     end
 
-    def retryable?(status)
-      status == RATE_LIMIT_STATUS || status >= SERVER_ERROR_THRESHOLD
+    def retryable?(status, response)
+      return false unless status == RATE_LIMIT_STATUS || status >= SERVER_ERROR_THRESHOLD
+      return false if FINAL_LIMIT_CODES.include?(parse_error_envelope(response.body)[:code])
+
+      after = parse_retry_after(response["Retry-After"])
+      after.nil? || after <= MAX_RETRY_DELAY
     end
 
     def retry_delay(attempt, response)
