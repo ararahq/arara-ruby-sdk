@@ -18,6 +18,8 @@ module Arara
       end
 
       # Update auto-recharge settings. PATCH /v1/wallet/auto-recharge
+      # Only a signed-in person can change this: the API refuses it to API keys
+      # (403 DASHBOARD_ONLY). Change it in the dashboard.
       def update_auto_recharge(enabled: nil, threshold: nil, amount: nil)
         payload = {
           "enabled" => enabled,

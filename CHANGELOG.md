@@ -2,6 +2,10 @@
 
 ## 1.1.0 - 2026-12-31
 
+### Permissions
+
+- Only a signed-in person can change auto-recharge: the API refuses this write to API keys (`403 DASHBOARD_ONLY`). Change it in the dashboard. The method stays in the SDK and reading is unchanged.
+
 ### Added
 - Envio de SMS e e-mail: `channel`, `subject`, `html` e `reply_to_email` em `messages.send_message`.
 - `sender` em `messages.send_batch`.

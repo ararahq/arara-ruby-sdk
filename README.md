@@ -88,7 +88,7 @@ Arara::Client.new(
 
 ## API key permissions
 
-A `READ` key can read messages, campaigns, templates, numbers, contacts, conversations and wallet transactions. Writes need the matching permission (`MESSAGES_SEND`, `CAMPAIGNS_SEND`, `TEMPLATES_WRITE`, `CONTACTS_WRITE`). `auth.me`, conversation writes, number writes, auto-recharge, smart links and `opt_outs` require an `ADMIN` key. Permissions are enforced by the API.
+A `READ` key can read messages, campaigns, templates, numbers, contacts, conversations and wallet transactions. Writes need the matching permission (`MESSAGES_SEND`, `CAMPAIGNS_SEND`, `TEMPLATES_WRITE`, `CONTACTS_WRITE`). `auth.me`, conversation writes, number writes, reading auto-recharge, smart links and `opt_outs` require an `ADMIN` key. Permissions are enforced by the API. Only a signed-in person can change auto-recharge: the API refuses this write to API keys (`403 DASHBOARD_ONLY`). Change it in the dashboard.
 
 ## Webhooks
 
