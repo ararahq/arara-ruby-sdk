@@ -1,4 +1,3 @@
-require "uri"
 require_relative "base_resource"
 
 module Arara
@@ -19,12 +18,12 @@ module Arara
 
       # Get the opt-out of a phone. GET /v1/opt-outs/{phone}
       def get(phone)
-        @http.get("#{BASE_PATH}/#{URI.encode_www_form_component(phone)}")
+        @http.get("#{BASE_PATH}/#{segment(phone)}")
       end
 
       # Remove the opt-out of a phone. DELETE /v1/opt-outs/{phone}
       def delete(phone)
-        @http.delete("#{BASE_PATH}/#{URI.encode_www_form_component(phone)}")
+        @http.delete("#{BASE_PATH}/#{segment(phone)}")
       end
     end
   end

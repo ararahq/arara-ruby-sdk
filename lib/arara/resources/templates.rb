@@ -34,17 +34,17 @@ module Arara
 
       # Get a template by id (UUID). GET /v1/templates/{id}
       def get(id)
-        @http.get("#{BASE_PATH}/#{id}")
+        @http.get("#{BASE_PATH}/#{segment(id)}")
       end
 
       # Get template status from provider. GET /v1/templates/{id}/status
       def get_status(id)
-        @http.get("#{BASE_PATH}/#{id}/status")
+        @http.get("#{BASE_PATH}/#{segment(id)}/status")
       end
 
       # Delete a template by id (UUID). DELETE /v1/templates/{id}
       def delete(id)
-        @http.delete("#{BASE_PATH}/#{id}")
+        @http.delete("#{BASE_PATH}/#{segment(id)}")
       end
 
       # Analytics of all templates. GET /v1/templates/analytics
@@ -54,7 +54,7 @@ module Arara
 
       # Analytics of one template. GET /v1/templates/{id}/analytics
       def template_analytics(id, period: DEFAULT_PERIOD)
-        @http.get("#{BASE_PATH}/#{id}/analytics", params: { "period" => period })
+        @http.get("#{BASE_PATH}/#{segment(id)}/analytics", params: { "period" => period })
       end
     end
   end

@@ -30,7 +30,7 @@ module Arara
 
       # Get a contact by phone. GET /v1/contacts/{phone}
       def get(phone)
-        @http.get("/v1/contacts/#{phone}")
+        @http.get("/v1/contacts/#{segment(phone)}")
       end
 
       # Update a contact by phone. PATCH /v1/contacts/{phone}
@@ -40,12 +40,12 @@ module Arara
           "email" => email,
           "tags" => tags
         }.reject { |_, value| value.nil? }
-        @http.patch("/v1/contacts/#{phone}", body: payload)
+        @http.patch("/v1/contacts/#{segment(phone)}", body: payload)
       end
 
       # List a contact's recent messages. GET /v1/contacts/{phone}/messages
       def messages(phone, limit: 30)
-        @http.get("/v1/contacts/#{phone}/messages", params: { "limit" => limit })
+        @http.get("/v1/contacts/#{segment(phone)}/messages", params: { "limit" => limit })
       end
     end
   end

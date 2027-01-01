@@ -55,7 +55,7 @@ module Arara
 
       # Get a message by id. GET /v1/messages/{id}
       def get(id)
-        @http.get("#{BASE_PATH}/#{id}")
+        @http.get("#{BASE_PATH}/#{segment(id)}")
       end
 
       # List the messages of a batch. GET /v1/messages?batchId=

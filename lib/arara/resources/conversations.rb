@@ -17,7 +17,7 @@ module Arara
 
       # List messages in a conversation. GET /v1/conversations/{conversationId}/messages
       def messages(conversation_id, page: 0, size: 50)
-        @http.get("/v1/conversations/#{conversation_id}/messages", params: { "page" => page, "size" => size })
+        @http.get("/v1/conversations/#{segment(conversation_id)}/messages", params: { "page" => page, "size" => size })
       end
 
       # Reply within an open conversation window. POST /v1/conversations/reply
@@ -29,7 +29,7 @@ module Arara
 
       # Update a conversation status. PATCH /v1/conversations/{conversationId}/status
       def update_status(conversation_id, status)
-        @http.patch("/v1/conversations/#{conversation_id}/status", body: { "status" => status })
+        @http.patch("/v1/conversations/#{segment(conversation_id)}/status", body: { "status" => status })
       end
 
       # Check the 24h window status for phones. POST /v1/conversations/window-status
