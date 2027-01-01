@@ -10,6 +10,10 @@ module Arara
       PAYLOAD_FIELDS = {
         receiver: "receiver",
         sender: "sender",
+        channel: "channel",
+        subject: "subject",
+        html: "html",
+        reply_to_email: "replyToEmail",
         type: "type",
         template_name: "templateName",
         template_variables: "templateVariables",
@@ -26,7 +30,9 @@ module Arara
         media_url: "media_url"
       }.freeze
 
-      # Send a WhatsApp message. POST /v1/messages
+      # Send a message. POST /v1/messages
+      # channel is whatsapp (default), sms or email; on email the receiver is an address.
+      # SMS and email take body (email also subject, html and reply_to_email).
       # An Idempotency-Key is generated when omitted and reused on every retry.
       def send_message(receiver:, idempotency_key: nil, **fields)
         unknown = fields.keys - PAYLOAD_FIELDS.keys
@@ -39,11 +45,11 @@ module Arara
       alias deliver send_message
 
       # Send the same template to up to 1000 receivers. POST /v1/messages/batch
-      def send_batch(template_name:, messages:, idempotency_key: nil)
+      def send_batch(template_name:, messages:, sender: nil, idempotency_key: nil)
         raise ArgumentError, "messages must not be empty" if messages.nil? || messages.empty?
         raise ArgumentError, "messages must have at most #{MAX_BATCH_SIZE} items" if messages.size > MAX_BATCH_SIZE
 
-        payload = { "templateName" => template_name, "messages" => messages }
+        payload = { "templateName" => template_name, "messages" => messages, "sender" => sender }.compact
         @http.post("#{BASE_PATH}/batch", body: payload, idempotency_key: idempotency_key_or_generate(idempotency_key))
       end
 
