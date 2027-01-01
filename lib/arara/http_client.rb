@@ -166,7 +166,7 @@ module Arara
       return {} unless parsed.is_a?(Hash)
 
       inner = parsed["error"]
-      return spring_error(parsed) if inner.is_a?(String)
+      return string_error(inner, parsed) if inner.is_a?(String)
       return {} unless inner.is_a?(Hash)
 
       {
@@ -178,9 +178,15 @@ module Arara
       {}
     end
 
-    def spring_error(parsed)
+    # {"error":"text"}, {"error":"code","message":"text"} and the auth filter body, which carries no code.
+    def string_error(text, parsed)
       message = parsed["message"]
-      { message: message.is_a?(String) && !message.strip.empty? ? message : nil }
+      message = nil unless message.is_a?(String) && !message.strip.empty?
+      return { message: message } if parsed.key?("status") || parsed.key?("path")
+      return { code: text, message: message } if message
+      return { message: text } if text.include?(" ")
+
+      { code: text, message: text }
     end
   end
 end
